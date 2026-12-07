@@ -1,0 +1,86 @@
+services:
+  db:
+    image: timescale/timescaledb:latest-pg16
+    container_name: microgrid-timescaledb
+    environment:
+      POSTGRES_USER: microgrid
+      POSTGRES_PASSWORD: microgrid
+      POSTGRES_DB: microgrid
+    ports:
+      - "5433:5432"
+    volumes:
+      - microgrid-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U microgrid -d microgrid"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  backend:
+    build: ./backend
+    container_name: microgrid-backend
+    environment:
+      NODE_ENV: production
+      PORT: "3001"
+      DATABASE_URL: postgres://microgrid:microgrid@db:5432/microgrid
+      LOG_LEVEL: warn
+      VOLTAGE_MIN_V: "320"
+      VOLTAGE_MAX_V: "480"
+      FREQUENCY_MIN_HZ: "49.5"
+      FREQUENCY_MAX_HZ: "50.5"
+      POWER_MAX_W: "500000"
+      CURRENT_MAX_A: "2000"
+      TEMPERATURE_MAX_C: "85"
+      MQTT_ENABLED: "true"
+      MQTT_URL: mqtt://mosquitto:1883
+      MQTT_TOPIC: microgrid/+/+/telemetry
+      MQTT_RECONNECT_MS: "5000"
+      MODBUS_ENABLED: "false"
+    command: sh -c "npm run db:migrate && npm run start"
+    ports:
+      - "3001:3001"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: microgrid-mosquitto
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    command: ["mosquitto", "-c", "/mosquitto/config/mosquitto.conf"]
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:3001
+        VITE_WS_URL: ws://localhost:3001/ws
+    container_name: microgrid-frontend
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+
+  simulator:
+    image: python:3.12-alpine
+    container_name: microgrid-simulator
+    environment:
+      BACKEND_URL: http://backend:3001
+      SITE_ID: site-01
+      PERIOD_S: "1.0"
+      ITERATIONS: "0"
+    volumes:
+      - ./simulator:/app:ro
+    working_dir: /app
+    command: python simulate.py
+    restart: unless-stopped
+    depends_on:
+      - backend
+
+volumes:
+  microgrid-db:

@@ -1,0 +1,22 @@
+# Limitations
+
+- Simulated microrred; no real hardware.
+- No physical actuator dispatch; consigna/approval only.
+- No safety-certified interlock.
+- No power flow physical solver.
+- No power quality RMS/harmonics analysis; instantaneous voltage/frequency checks only.
+- No `SHED_NONCRITICAL` execution.
+- No persistent `ControlState`.
+- No periodic stale sweeper without new telemetry, though `GET /balance` computes stale.
+- No auth/RBAC/TLS.
+- No multi-site SaaS.
+- No ML prediction.
+- No blockchain/P2P.
+- No OPC UA.
+- Modbus adapter no 32-bit/signed/word-order/coils/writes; no hardware test.
+- MQTT anonymous demo.
+- `telemetry_1min` refresh relies on Timescale policy/manual `CALL`.
+- raw retention 90 days; aggregate retention not configured.
+- no distributed worker queue.
+- `actor` unverified.
+- No `git commit/push`.

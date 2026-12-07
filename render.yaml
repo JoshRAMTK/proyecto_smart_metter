@@ -1,0 +1,68 @@
+services:
+  - type: web
+    name: microgrid-backend
+    runtime: docker
+    rootDir: ./backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: ./backend
+    dockerCommand: sh -c "npm run db:migrate && npm run start"
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: warn
+      - key: DATABASE_URL
+        sync: false
+      - key: MQTT_ENABLED
+        value: "false"
+      - key: MODBUS_ENABLED
+        value: "false"
+      - key: VOLTAGE_MIN_V
+        value: "320"
+      - key: VOLTAGE_MAX_V
+        value: "480"
+      - key: FREQUENCY_MIN_HZ
+        value: "49.5"
+      - key: FREQUENCY_MAX_HZ
+        value: "50.5"
+      - key: POWER_MAX_W
+        value: "500000"
+      - key: CURRENT_MAX_A
+        value: "2000"
+      - key: TEMPERATURE_MAX_C
+        value: "85"
+
+  - type: web
+    name: microgrid-frontend
+    runtime: docker
+    rootDir: ./frontend
+    dockerfilePath: ./Dockerfile
+    dockerContext: ./frontend
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: VITE_API_URL
+        sync: false
+      - key: VITE_WS_URL
+        sync: false
+
+  - type: worker
+    name: microgrid-simulator
+    runtime: docker
+    rootDir: ./simulator
+    dockerfilePath: ./Dockerfile
+    dockerContext: ./simulator
+    dockerCommand: python simulate.py
+    autoDeploy: true
+    envVars:
+      - key: BACKEND_URL
+        sync: false
+      - key: SITE_ID
+        value: site-01
+      - key: PERIOD_S
+        value: "1.0"
+      - key: ITERATIONS
+        value: "0"
